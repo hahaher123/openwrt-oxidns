@@ -33,15 +33,16 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=oxidns
-PKG_VERSION:=1.7.1
-PKG_RELEASE:=2
+PKG_VERSION:=1.8.0-nightly.20261228
+PKG_RELEASE:=1
 
-# Upstream publishes no source tarball asset, so we use the GitHub tag
-# archive. Top level directory inside the archive is "oxidns-<version>",
-# which matches the default PKG_BUILD_DIR.
-PKG_SOURCE:=v$(PKG_VERSION).tar.gz
+# Nightly build: upstream publishes a rolling "nightly" tag (currently
+# 8d4f8f13) instead of a version tag, and its archive top level directory is
+# "oxidns-nightly" rather than "oxidns-<version>".
+PKG_SOURCE:=nightly.tar.gz
 PKG_SOURCE_URL:=https://github.com/svenshi/oxidns/archive/refs/tags
-PKG_HASH:=85af6c07276a51b945a3201cfd53053078cdb66a521c7fe3de459b7fb005d146
+PKG_HASH:=3bba6cefebb7cab7ca9080ff059b7d17db7bf2064e87a515e7b79a4a311b0bdc
+PKG_BUILD_DIR:=$(BUILD_DIR)/oxidns-nightly
 
 PKG_LICENSE:=GPL-3.0-or-later
 PKG_LICENSE_FILES:=LICENSE
@@ -76,10 +77,10 @@ include $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk
 # Download/... must come after package.mk: download.mk is what defines the
 # Download macro.
 OXIDNS_WEBUI_ARCHIVE:=oxidns-x86_64-unknown-linux-musl.tar.gz
-OXIDNS_WEBUI_URL:=https://github.com/svenshi/oxidns/releases/download/v$(PKG_VERSION)
+OXIDNS_WEBUI_URL:=https://github.com/svenshi/oxidns/releases/download/nightly
 # Kept as its own variable so scripts/sync-upstream.sh can rewrite exactly this
 # line on a version bump without touching PKG_HASH.
-OXIDNS_WEBUI_HASH:=6c82984e477d70d0c9259a6c7997496e248c78a384b2b7585908bba7f4af854c
+OXIDNS_WEBUI_HASH:=7e3edfe7c096e6da3f4b7dc28a04d0d107259dd62366390c98d6bb2fc943cf95
 
 define Download/oxidns-webui
   FILE:=$(OXIDNS_WEBUI_ARCHIVE)
