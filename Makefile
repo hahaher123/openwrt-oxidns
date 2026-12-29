@@ -192,6 +192,19 @@ endef
 define Build/Prepare
 	$(call Build/Prepare/Default)
 
+	# The CI "Restore host toolchain" cache restores $(DL_DIR), which can
+	# contain an older release archive with this exact filename. OpenWrt's
+	# Download rule skips hash verification when a cached file already exists,
+	# so verify explicitly and re-fetch from the nightly URL on mismatch.
+	@printf '%s  %s\n' "$(OXIDNS_WEBUI_HASH)" "$(DL_DIR)/$(OXIDNS_WEBUI_ARCHIVE)" \
+		| sha256sum -c - >/dev/null 2>&1 || { \
+			rm -f "$(DL_DIR)/$(OXIDNS_WEBUI_ARCHIVE)"; \
+			curl -fsSL -o "$(DL_DIR)/$(OXIDNS_WEBUI_ARCHIVE)" \
+				"$(OXIDNS_WEBUI_URL)/$(OXIDNS_WEBUI_ARCHIVE)"; \
+			printf '%s  %s\n' "$(OXIDNS_WEBUI_HASH)" "$(DL_DIR)/$(OXIDNS_WEBUI_ARCHIVE)" \
+				| sha256sum -c -; \
+		}
+
 	rm -rf $(PKG_BUILD_DIR)/webui-dist
 	mkdir -p $(PKG_BUILD_DIR)/webui-dist
 	$(TAR) -xzf $(DL_DIR)/$(OXIDNS_WEBUI_ARCHIVE) \
