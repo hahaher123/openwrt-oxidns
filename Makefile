@@ -103,7 +103,10 @@ else ifeq ($(CONFIG_OXIDNS_BUNDLE_STANDARD),y)
 endif
 
 RUST_PKG_FEATURES:=$(OXIDNS_BUNDLE)
-OXIDNS_RUST_ARGS:=--no-default-features
+# nightly's oxidns-proto depends on smallvec 2.0, whose rust-version is 1.100
+# while OpenWrt 25.12 ships rustc 1.96.0. Relax the MSRV declaration check;
+# only needed for this nightly build branch.
+OXIDNS_RUST_ARGS:=--no-default-features --ignore-rust-version
 
 define Package/oxidns
   SECTION:=net
