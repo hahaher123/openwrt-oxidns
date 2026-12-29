@@ -33,7 +33,11 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=oxidns
-PKG_VERSION:=1.8.0-nightly.20261228
+# apk-tools 3 (OpenWrt 25.12) only accepts a hyphen as the -r<release>
+# separator; a semver-style "-nightly.YYYYMMDD" makes `apk mkpkg` fail with
+# "package version is invalid". "_git<date>" is valid apk syntax and sorts
+# below the plain 1.8.0 release, so a future stable 1.8.0 upgrades cleanly.
+PKG_VERSION:=1.8.0_git20261228
 PKG_RELEASE:=1
 
 # Nightly build: upstream publishes a rolling "nightly" tag (currently
