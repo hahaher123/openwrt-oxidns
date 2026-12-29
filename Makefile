@@ -48,18 +48,15 @@ PKG_LICENSE:=GPL-3.0-or-later
 PKG_LICENSE_FILES:=LICENSE
 PKG_MAINTAINER:=openwrt-oxidns contributors <libiegou2025@gmail.com>
 
-# The Rust host toolchain is built by feeds/packages/lang/rust.
-#
-# It must be rust >= 1.95: sysinfo 0.39 (pulled in by the upstream Cargo.lock)
-# declares rust-version = "1.95". openwrt-25.12 ships 1.96, openwrt-24.10 only
-# 1.94, and release SDKs pin feeds/packages to an older commit still carrying
-# 1.94 - see the "Known limitations" section of README.md.
-PKG_BUILD_DEPENDS:=rust/host
+# Nightly's oxidns-proto depends on smallvec 2.0 (rust-version 1.100, stable
+# allocator_api), which no OpenWrt Rust toolchain provides yet (25.12: 1.96,
+# master: 1.99.1). Use the official prebuilt static musl x86_64 binary from the
+# same nightly release archive instead of compiling Rust from source; upstream
+# sources are left untouched.
 PKG_BUILD_PARALLEL:=1
 PKG_BUILD_FLAGS:=no-mips16
 
 include $(INCLUDE_DIR)/package.mk
-include $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk
 
 # --- WebUI assets ------------------------------------------------------------
 #
@@ -102,11 +99,8 @@ else ifeq ($(CONFIG_OXIDNS_BUNDLE_STANDARD),y)
   OXIDNS_BUNDLE:=standard
 endif
 
-RUST_PKG_FEATURES:=$(OXIDNS_BUNDLE)
-# nightly's oxidns-proto depends on smallvec 2.0, whose rust-version is 1.100
-# while OpenWrt 25.12 ships rustc 1.96.0. Relax the MSRV declaration check;
-# only needed for this nightly build branch.
-OXIDNS_RUST_ARGS:=--no-default-features --ignore-rust-version
+# Prebuilt nightly binary is the upstream "full" bundle (same as the default
+# OXIDNS_BUNDLE); no Rust compile-time features are selected here.
 
 define Package/oxidns
   SECTION:=net
@@ -206,11 +200,13 @@ define Build/Prepare
 endef
 
 # --- compile -----------------------------------------------------------------
-# rust-package.mk defines Build/Compile, but it never passes
-# --no-default-features, which would make `minimal` / `standard` add to the
-# default `full` bundle instead of replacing it.
+# Install the official prebuilt static musl x86_64 binary from the nightly
+# release archive (verified by OXIDNS_WEBUI_HASH on download). No upstream
+# source patching and no Rust host toolchain required.
 define Build/Compile
-	$(call Build/Compile/Cargo,,$(OXIDNS_RUST_ARGS))
+	mkdir -p $(PKG_INSTALL_DIR)/bin
+	$(TAR) -xzf $(DL_DIR)/$(OXIDNS_WEBUI_ARCHIVE) -C $(PKG_INSTALL_DIR)/bin oxidns
+	chmod 0755 $(PKG_INSTALL_DIR)/bin/oxidns
 endef
 
 define Package/oxidns/install
